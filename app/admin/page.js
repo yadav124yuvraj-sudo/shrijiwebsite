@@ -1,7 +1,8 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { db } from '../lib/firebase';
+import { db, storage } from '../lib/firebase';
 import { collection, addDoc, deleteDoc, updateDoc, doc, query, orderBy, onSnapshot } from 'firebase/firestore';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 
 export default function Admin() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -15,6 +16,8 @@ export default function Admin() {
   
   const [loading, setLoading] = useState(false);
   const [seeding, setSeeding] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const [imageFile, setImageFile] = useState(null);
 
   // Form states for adding new items
   const [newProduct, setNewProduct] = useState({ name: '', price: '', spec: '', type: 'Laptops', image: '' });
@@ -73,11 +76,30 @@ export default function Admin() {
 
   const handleAddProduct = async (e) => {
     e.preventDefault();
+    setIsUploading(true);
     try {
-      await addDoc(collection(db, 'products'), newProduct);
+      let imageUrl = newProduct.image;
+      if (imageFile) {
+        const fileRef = ref(storage, `products/${Date.now()}_${imageFile.name}`);
+        const snapshot = await uploadBytes(fileRef, imageFile);
+        imageUrl = await getDownloadURL(snapshot.ref);
+      }
+
+      const productToAdd = { ...newProduct, image: imageUrl };
+      await addDoc(collection(db, 'products'), productToAdd);
+      
       setNewProduct({ name: '', price: '', spec: '', type: 'Laptops', image: '' });
+      setImageFile(null);
+      const fileInput = document.getElementById('productImageInput');
+      if (fileInput) fileInput.value = '';
+      
       alert('Product added successfully!');
-    } catch (err) { console.error(err); alert('Failed to add product.'); }
+    } catch (err) { 
+      console.error(err); 
+      alert('Failed to add product. If you see a storage/unauthorized error, please enable Firebase Storage in your console.'); 
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   const handleAddCourse = async (e) => {
@@ -265,10 +287,22 @@ export default function Admin() {
                     <input type="text" className="form-control" required value={newProduct.type} onChange={e => setNewProduct({...newProduct, type: e.target.value})} />
                   </div>
                   <div className="form-group">
-                    <label>Image URL (Optional)</label>
-                    <input type="text" className="form-control" placeholder="/images/products/something.png or https://..." value={newProduct.image} onChange={e => setNewProduct({...newProduct, image: e.target.value})} />
+                    <label>Product Image (Optional)</label>
+                    <input 
+                      id="productImageInput"
+                      type="file" 
+                      accept="image/*"
+                      className="form-control" 
+                      onChange={(e) => {
+                        if (e.target.files[0]) {
+                          setImageFile(e.target.files[0]);
+                        }
+                      }} 
+                    />
                   </div>
-                  <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>Add Product</button>
+                  <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={isUploading}>
+                    {isUploading ? 'Uploading Image & Saving...' : 'Add Product'}
+                  </button>
                 </form>
               </div>
               <div className="card" style={{ overflowX: 'auto' }}>
