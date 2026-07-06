@@ -13,6 +13,9 @@ export const metadata = {
     locale: 'en_IN',
     type: 'website',
   },
+  verification: {
+    google: 'iyb9gD1-5P3sE1vlNOEuvrAqjraDUFbJHQZ2eufM-M4',
+  },
 };
 
 // Separate Client Component for the Navbar to use Context
