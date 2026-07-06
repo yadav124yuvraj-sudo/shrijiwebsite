@@ -1,13 +1,28 @@
+'use client';
 import Link from 'next/link';
+import { useState, useEffect } from 'react';
+import { db } from '../lib/firebase';
+import { collection, getDocs } from 'firebase/firestore';
 
 export default function Services() {
-  const services = [
-    { name: 'Laptop Repair', desc: 'Screen replacement, battery issues, keyboard fix, motherboard repair.', price: 'Get Quote' },
-    { name: 'Desktop Repair', desc: 'Hardware upgrades, power supply replacement, custom PC builds.', price: 'Get Quote' },
-    { name: 'Mobile Repair', desc: 'Cracked screen replacement, battery replacement, water damage recovery.', price: 'Get Quote' },
-    { name: 'Printer Repair', desc: 'Ink/Toner issues, paper jam fixes, connectivity troubleshooting.', price: 'Get Quote' },
-    { name: 'Tech Support & OS', desc: 'Windows installation, virus removal, software troubleshooting, data recovery.', price: 'Get Quote' },
-  ];
+  const [services, setServices] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchServices = async () => {
+      try {
+        const querySnapshot = await getDocs(collection(db, 'services'));
+        const servicesData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        setServices(servicesData);
+      } catch (error) {
+        console.error("Error fetching services:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchServices();
+  }, []);
 
   return (
     <div>
@@ -21,19 +36,30 @@ export default function Services() {
       </section>
 
       <section className="container" style={{ padding: '4rem 1rem' }}>
-        <div className="grid">
-          {services.map(s => (
-            <div key={s.name} className="card" style={{ display: 'flex', flexDirection: 'column' }}>
-              <h3 style={{ color: 'var(--secondary)', marginBottom: '1rem', fontSize: '1.25rem' }}>{s.name}</h3>
-              <p style={{ color: 'var(--text-light)', flexGrow: 1, marginBottom: '1.5rem' }}>{s.desc}</p>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-                <span style={{ fontWeight: 'bold', color: 'var(--primary)' }}>Starting at:</span>
-                <span style={{ backgroundColor: '#e2e8f0', padding: '0.25rem 0.5rem', borderRadius: '4px', fontSize: '0.875rem' }}>{s.price}</span>
+        {loading ? (
+          <div style={{ textAlign: 'center', padding: '3rem' }}>
+            <span className="spinner" style={{ borderColor: 'var(--primary)', borderTopColor: 'transparent', width: '40px', height: '40px' }}></span>
+            <p style={{ marginTop: '1rem', color: 'var(--text-light)' }}>Loading services...</p>
+          </div>
+        ) : services.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-light)' }}>
+            <p>No services available at the moment. Please check back later.</p>
+          </div>
+        ) : (
+          <div className="grid">
+            {services.map(s => (
+              <div key={s.id} className="card" style={{ display: 'flex', flexDirection: 'column' }}>
+                <h3 style={{ color: 'var(--secondary)', marginBottom: '1rem', fontSize: '1.25rem' }}>{s.name}</h3>
+                <p style={{ color: 'var(--text-light)', flexGrow: 1, marginBottom: '1.5rem' }}>{s.desc}</p>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+                  <span style={{ fontWeight: 'bold', color: 'var(--primary)' }}>Starting at:</span>
+                  <span style={{ backgroundColor: '#e2e8f0', padding: '0.25rem 0.5rem', borderRadius: '4px', fontSize: '0.875rem' }}>{s.price}</span>
+                </div>
+                <Link href={`/book-repair?service=${encodeURIComponent(s.name)}`} className="btn btn-outline" style={{ display: 'block', width: '100%' }}>Book This Service</Link>
               </div>
-              <Link href={`/book-repair?service=${encodeURIComponent(s.name)}`} className="btn btn-outline" style={{ display: 'block', width: '100%' }}>Book This Service</Link>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </section>
 
       <section style={{ backgroundColor: 'var(--primary)', color: 'white', padding: '4rem 1rem' }}>

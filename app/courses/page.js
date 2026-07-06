@@ -1,37 +1,32 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { db } from '../lib/firebase';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, getDocs, serverTimestamp } from 'firebase/firestore';
 
 export default function Courses() {
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState('');
   const [formData, setFormData] = useState({ name: '', phone: '', batch: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  const [courses, setCourses] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  const courses = [
-    {
-      name: 'CCC Certification',
-      duration: '3 Months',
-      fee: '₹2,500',
-      timing: 'Morning (8am-10am) & Evening (5pm-7pm)',
-      highlights: ['Basic Computer Fundamentals', 'Microsoft Office Suite', 'Internet & Email', 'Government Exam Prep']
-    },
-    {
-      name: 'Tally Prime with GST',
-      duration: '2 Months',
-      fee: '₹3,000',
-      timing: 'Afternoon (2pm-4pm)',
-      highlights: ['Accounting Basics', 'Inventory Management', 'GST Returns & E-Way Bill', 'Payroll Management']
-    },
-    {
-      name: 'Advanced Web Design',
-      duration: '4 Months',
-      fee: '₹5,000',
-      timing: 'Evening (6pm-8pm)',
-      highlights: ['HTML5, CSS3, JavaScript', 'React.js Basics', 'Responsive UI Design', 'Live Project Work']
-    }
-  ];
+  useEffect(() => {
+    const fetchCourses = async () => {
+      try {
+        const querySnapshot = await getDocs(collection(db, 'courses'));
+        const coursesData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        setCourses(coursesData);
+      } catch (error) {
+        console.error("Error fetching courses:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchCourses();
+  }, []);
 
   const handleEnrollClick = (courseName) => {
     setSelectedCourse(courseName);
@@ -77,25 +72,36 @@ export default function Courses() {
       </section>
 
       <section className="container" style={{ padding: '4rem 1rem' }}>
-        <div className="grid">
-          {courses.map(c => (
-            <div key={c.name} className="card" style={{ display: 'flex', flexDirection: 'column' }}>
-              <h2 style={{ color: 'var(--primary)', marginBottom: '1.5rem', fontSize: '1.5rem' }}>{c.name}</h2>
-              <div style={{ marginBottom: '1.5rem' }}>
-                <p style={{ marginBottom: '0.5rem' }}><strong>Duration:</strong> {c.duration}</p>
-                <p style={{ marginBottom: '0.5rem' }}><strong>Fee:</strong> {c.fee}</p>
-                <p style={{ marginBottom: '0.5rem' }}><strong>Batches:</strong> {c.timing}</p>
+        {loading ? (
+          <div style={{ textAlign: 'center', padding: '3rem' }}>
+            <span className="spinner" style={{ borderColor: 'var(--primary)', borderTopColor: 'transparent', width: '40px', height: '40px' }}></span>
+            <p style={{ marginTop: '1rem', color: 'var(--text-light)' }}>Loading courses...</p>
+          </div>
+        ) : courses.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-light)' }}>
+            <p>No courses available at the moment. Please check back later.</p>
+          </div>
+        ) : (
+          <div className="grid">
+            {courses.map(c => (
+              <div key={c.id} className="card" style={{ display: 'flex', flexDirection: 'column' }}>
+                <h2 style={{ color: 'var(--primary)', marginBottom: '1.5rem', fontSize: '1.5rem' }}>{c.name}</h2>
+                <div style={{ marginBottom: '1.5rem' }}>
+                  <p style={{ marginBottom: '0.5rem' }}><strong>Duration:</strong> {c.duration}</p>
+                  <p style={{ marginBottom: '0.5rem' }}><strong>Fee:</strong> {c.fee}</p>
+                  <p style={{ marginBottom: '0.5rem' }}><strong>Batches:</strong> {c.timing}</p>
+                </div>
+                <div style={{ flexGrow: 1, marginBottom: '2rem' }}>
+                  <h4 style={{ marginBottom: '0.5rem', color: 'var(--text-light)' }}>Syllabus Highlights:</h4>
+                  <ul style={{ paddingLeft: '1.5rem', color: 'var(--text-light)' }}>
+                    {c.highlights && c.highlights.map(h => <li key={h}>{h}</li>)}
+                  </ul>
+                </div>
+                <button className="btn btn-primary" onClick={() => handleEnrollClick(c.name)} style={{ width: '100%' }}>Enroll Now</button>
               </div>
-              <div style={{ flexGrow: 1, marginBottom: '2rem' }}>
-                <h4 style={{ marginBottom: '0.5rem', color: 'var(--text-light)' }}>Syllabus Highlights:</h4>
-                <ul style={{ paddingLeft: '1.5rem', color: 'var(--text-light)' }}>
-                  {c.highlights.map(h => <li key={h}>{h}</li>)}
-                </ul>
-              </div>
-              <button className="btn btn-primary" onClick={() => handleEnrollClick(c.name)} style={{ width: '100%' }}>Enroll Now</button>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Enroll Modal */}
