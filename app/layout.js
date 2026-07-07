@@ -1,6 +1,7 @@
 import './globals.css';
 import Link from 'next/link';
 import { LanguageProvider, useLanguage } from './LanguageContext';
+import { SpeedInsights } from '@vercel/speed-insights/next';
 
 export const metadata = {
   title: 'Shriji Computer | Computer Repair & Courses in Bayad',
@@ -82,6 +83,7 @@ export default function RootLayout({ children }) {
             </div>
           </footer>
         </LanguageProvider>
+        <SpeedInsights />
       </body>
     </html>
   );
